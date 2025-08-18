@@ -8,7 +8,7 @@ import os
 import math
 
 def main():
-    input_path = 'jet2.jpg'
+    input_path = 'wisp.jpg'
     output_dir = 'processed_images'
 
     CONFIG = {
@@ -21,8 +21,8 @@ def main():
 
         # Datamoshing
         'datamosh_enabled': True,
-        'datamosh_block_size': 16,
-        'datamosh_swap_probability': 0.02,
+        'datamosh_block_size': 30,
+        'datamosh_swap_probability': 0.01,
 
         # Synaptic network & Corrosion
         'network_enabled': True,
@@ -43,9 +43,9 @@ def main():
 
         # Chromatic Depth of Field
         'chromatic_depth_enabled': True,
-        'chromatic_depth_colors': 20,
-        'chromatic_depth_max_blur': 8,
-        'chromatic_depth_focus_percent': 0.95,
+        'chromatic_depth_colors': 30,
+        'chromatic_depth_max_blur': 2,
+        'chromatic_depth_focus_percent': 0.99,
 
         # Bloom
         'bloom_enabled': True,
