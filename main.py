@@ -37,14 +37,15 @@ def main():
         #Bloom
         'bloom_enabled': True,
         'bloom_threshold': 220,
-        'bloom_radius': 12,
+        'bloom_radius': 5,
 
         #Cinematic Post-Processing
+        'final_desaturation': 0.8,
         'vignette_enabled': True,
         'vignette_strength': 0.4,
         'split_toning_enabled': True,
-        'shadow_tint': (0.0, 0.05, 0.1),
-        'highlight_tint': (0.0, 0.0, 0.0)
+        'shadow_tint': (1, 0, 0),
+        'highlight_tint': (0, 0, 1)
     }
 
     try:
@@ -66,17 +67,17 @@ def main():
     print('Applying vertical pixel sorting...')
     processed_image = _apply_vertical_pixel_sort(processed_image)
 
-    print('Disintegrating image into particles with a smooth transition...')
+    print('Disintegration of image into particles with a smooth transition...')
     processed_image = _apply_particle_disintegration(processed_image)
-
+    
     print('Creating a complex synaptic network...')
     processed_image = _apply_synaptic_network(processed_image)
 
-    print('Applying cinematic finishing...')
-    processed_image = _apply_cinematic_finishing(processed_image)
-    
     print('Adding bloom...')
     processed_image = _apply_bloom(processed_image)
+
+    print('Applying cinematic finishing...')
+    processed_image = _apply_cinematic_finishing(processed_image)
     
     timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H%M%S')
     base_name = os.path.splitext(os.path.basename(input_path))[0]
@@ -91,10 +92,8 @@ def main():
 def apply_vertical_pixel_sort(image, config):
     if not config.get('vertical_sort_enabled', False):
         return image
-    
     img_array = np.array(image).transpose(1, 0, 2)
     height, width, _ = img_array.shape
-    
     for y in range(height):
         if random.random() > config['pixel_sort_line_probability']:
             continue
@@ -112,11 +111,9 @@ def apply_vertical_pixel_sort(image, config):
         if start_col != -1:
             segment = sorted(row[start_col:width], key=lambda p: sum(p))
             row[start_col:width] = segment
-            
     return Image.fromarray(img_array.transpose(1, 0, 2))
 
 def get_curved_path(p1, p2, bend_factor=0.5, segments=20):
-    '''NEW HELPER: Generates points for a quadratic Bezier curve.'''
     mid_point = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2)
     normal = (p1[1] - p2[1], p2[0] - p1[0])
     control_point = (mid_point[0] + normal[0] * bend_factor * (random.random() - 0.5),
@@ -137,7 +134,6 @@ def apply_synaptic_network(image, config):
     nodes = [ (int(c[0][0]), int(c[0][1])) for c in corners ]
     network_layer = Image.new('RGBA', image.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(network_layer)
-
     for _ in range(config['connection_count']):
         p1, p2 = random.sample(nodes, 2)
         alpha = random.randint(30, 100)
@@ -147,7 +143,6 @@ def apply_synaptic_network(image, config):
             draw.line(path, fill=color, width=1)
         else:
             draw.line([p1, p2], fill=color, width=1)
-            
     for node in nodes:
         if random.random() < config['hub_chance']:
             r, alpha = random.randint(2, 4), random.randint(150, 255)
@@ -161,12 +156,16 @@ def apply_synaptic_network(image, config):
     return Image.alpha_composite(image.convert('RGBA'), network_layer).convert('RGB')
 
 def apply_cinematic_finishing(image, config):
+    if config.get('final_desaturation', 0) > 0:
+        grayscale = image.convert('L').convert('RGB')
+        image = Image.blend(image, grayscale, config['final_desaturation'])
+
     img_array = np.array(image, dtype=np.float32)
 
     if config.get('split_toning_enabled', False):
-        grayscale = cv2.cvtColor(img_array.astype(np.uint8), cv2.COLOR_RGB2GRAY) / 255.0
-        shadow_map = 1.0 - np.clip(grayscale * 2, 0, 1)
-        highlight_map = np.clip((grayscale - 0.5) * 2, 0, 1)
+        grayscale_map = cv2.cvtColor(img_array.astype(np.uint8), cv2.COLOR_RGB2GRAY) / 255.0
+        shadow_map = 1.0 - np.clip(grayscale_map * 2, 0, 1)
+        highlight_map = np.clip((grayscale_map - 0.5) * 2, 0, 1)
         shadow_color = np.array(config['shadow_tint']) * 255
         highlight_color = np.array(config['highlight_tint']) * 255
         img_array += shadow_color * shadow_map[:, :, np.newaxis]
@@ -181,7 +180,7 @@ def apply_cinematic_finishing(image, config):
 
     return Image.fromarray(np.clip(img_array, 0, 255).astype(np.uint8))
 
-def apply_pixel_sort(image, config): #Horizontal version
+def apply_pixel_sort(image, config):
     if not config['pixel_sort_enabled']:
         return image
     img_array = np.array(image)
